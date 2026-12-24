@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sona Tracker</title>
+<meta name="claude:search" content="A gold value tracker in Hinglish. Enter today's 24K rate and your gold purchases to see current value and profit or loss. Deep maroon and gold design.">
+<link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Mukta:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf7ee;--card:#fff;--ink:#3a0d1c;--line:#e4d3a8;--gold:#8a6300;--up:#176b3a;--down:#b3261e;--hero:#4a0f24;--hi:#f6d37a;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c0a11;--card:#2a111b;--ink:#f7e9cf;--line:#5c3441;--gold:#f0c660;--up:#6fd695;--down:#ff8f85;--hero:#4a0f24;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1c0a11;--card:#2a111b;--ink:#f7e9cf;--line:#5c3441;--gold:#f0c660;--up:#6fd695;--down:#ff8f85;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+header{background:var(--hero);color:var(--hi);border-radius:999px 999px 12px 12px/120px 120px 12px 12px;padding:2rem 1rem 1.25rem;text-align:center}
+h1,.big{font-family:"Rozha One",serif;font-weight:400;margin:0}
+.big{font-size:2.4rem}
+h2{font-size:1.1rem;color:var(--gold);margin:1.5rem 0 .5rem}
+label{display:block;margin:.5rem 0}
+input,select,button{font:inherit;width:100%;padding:.6rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--hero);color:var(--hi);font-weight:700;cursor:pointer}
+li{list-style:none;border-bottom:1px solid var(--line);padding:.7rem 0}
+ul{padding:0}
+li button{width:auto;padding:.1rem .7rem;background:none;color:var(--down)}
+.up{color:var(--up)}.down{color:var(--down)}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4a0f24">
+</head>
+<body>
+<main>
+<header>
+<h1>Sona Tracker</h1>
+<p>Aapke sone ki aaj ki keemat</p>
+<div class="big" id="total">₹0</div>
+<div id="pl"></div>
+</header>
+<label>Aaj ka 24K rate (₹ per 10 gram)<input id="rate" type="number" min="0" inputmode="decimal"></label>
+<h2>Sona jodein</h2>
+<form id="f">
+<label>Naam<input id="n" placeholder="Jaise: chain, sikka" required></label>
+<label>Wazan (gram)<input id="g" type="number" step="any" min="0.001" required></label>
+<label>Shuddhata<select id="k"><option value="24">24K</option><option value="22" selected>22K</option><option value="18">18K</option></select></label>
+<label>Kul kitne mein khareeda (₹)<input id="p" type="number" step="any" min="0" required></label>
+<button>Jodein</button>
+</form>
+<h2>Aapka sona</h2>
+<ul id="list"></ul>
+<p><small>Yeh andaaza hai. Bechte waqt making charge, GST aur jeweller ki katauti ki wajah se rakam kam ho sakti hai. Data isi browser mein rehta hai.</small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let d={rate:0,items:[]};
+try{d=JSON.parse(localStorage.getItem('sona'))||d}catch(e){}
+const rs=x=>'₹'+Math.round(x).toLocaleString('en-IN');
+const save=()=>{try{localStorage.setItem('sona',JSON.stringify(d))}catch(e){}};
+function diff(el,v,paid){if(!d.rate||!paid&&!v){el.textContent=d.rate?'':'Pehle aaj ka rate daalein';return}
+const x=v-paid;el.textContent=(x>=0?'Fayda ':'Nuksaan ')+rs(Math.abs(x))}
+function draw(){
+let t=0,paid=0;$('list').textContent='';
+d.items.forEach((i,x)=>{
+const v=i.g*d.rate/10*i.k/24;t+=v;paid+=i.p;
+const li=document.createElement('li'),a=document.createElement('div'),b=document.createElement('div'),c=document.createElement('button');
+a.textContent=`${i.n}: ${i.g} g, ${i.k}K. Khareed ${rs(i.p)}`+(d.rate?`, aaj ${rs(v)}`:'');
+if(d.rate){diff(b,v,i.p);b.className=v>=i.p?'up':'down'}
+c.textContent='Hatayein';
+c.onclick=()=>{if(c.dataset.ok){d.items.splice(x,1);save();draw()}else{c.dataset.ok=1;c.textContent='Pakka? Dobara dabayein'}};
+li.append(a,b,c);$('list').append(li)});
+if(!d.items.length)$('list').textContent='Abhi kuch nahi hai. Upar apna pehla sona jodein.';
+$('total').textContent=d.rate?rs(t):'₹0';
+diff($('pl'),t,paid)}
+$('rate').value=d.rate||'';
+$('rate').oninput=e=>{d.rate=+e.target.value||0;save();draw()};
+$('f').onsubmit=e=>{e.preventDefault();d.items.push({n:$('n').value,g:+$('g').value,k:+$('k').value,p:+$('p').value});save();e.target.reset();draw()};
+draw();
+</script>
+<p style="text-align:center"><a href="privacy.html" style="color:inherit">Privacy policy</a></p>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body>
+</html>
